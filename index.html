@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Planner da Haly" />
+  <meta name="theme-color" content="#fff9fa" />
+  <title>Planner da Haly 🎀🌙</title>
+  <style>
+    :root {
+      --bg: #fff9fa;
+      --card: #ffffff;
+      --ink: #4a3540;
+      --muted: #8a6d7b;
+      --rose: #f8dce4;
+      --rose-2: #fdeef2;
+      --rose-strong: #e38da9;
+      --border: #f2dce4;
+      --ok: #dff3ea;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #fff1f5 0%, var(--bg) 55%);
+      color: var(--ink);
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(227, 141, 169, 0.08);
+    }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 15px;
+      box-shadow: 0 6px 20px rgba(74, 53, 64, 0.04);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, textarea, select, button {
+      font: inherit;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      color: var(--ink);
+      background: #fffdfd;
+    }
+    input, textarea, select { flex: 1; min-width: 140px; }
+    button {
+      background: var(--rose-2);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--rose-strong);
+      border-color: var(--rose-strong);
+      color: #fff;
+    }
+    button.ghost { background: #fff; }
+    .tabs {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      z-index: 30;
+    }
+    .tab-btn {
+      padding: 8px 4px;
+      font-size: 0.76rem;
+      border-radius: 14px;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--rose);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+    .dow { font-size: 0.72rem; color: var(--muted); padding: 4px 0; }
+    .day {
+      padding: 8px 0;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 0.85rem;
+      background: var(--bg);
+      position: relative;
+    }
+    .day.sel { background: var(--rose); border-color: var(--rose-strong); font-weight: 700; }
+    .day.has::after {
+      content: "";
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--rose-strong);
+      position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+    }
+    ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+    li {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .done { text-decoration: line-through; opacity: 0.55; }
+    .meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .actions button { padding: 6px 9px; font-size: 0.78rem; border-radius: 10px; }
+    .push-banner {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: 12px; right: 12px;
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      border: 2px solid var(--rose-strong);
+      border-radius: 20px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 30px rgba(74, 53, 64, 0.18);
+      display: none;
+      z-index: 60;
+    }
+    .push-banner.show { display: block; }
+    .hidden { display: none; }
+    .habit-pill.done-h { background: var(--ok); border-color: #9ed4bd; }
+  </style>
+</head>
+<body>
+  <div id="pushBanner" class="push-banner">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+      <div>
+        <strong id="pushTitle">🎀 Lembrete da Haly</strong>
+        <div id="pushBody" class="meta"></div>
+      </div>
+      <div class="actions">
+        <button type="button" id="snoozeBtn">+10 min</button>
+        <button type="button" class="primary" id="dismissBtn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🎀 Planner da Haly</h1>
+        <div class="sub">🌙 Um passo de cada vez, Haly</div>
+      </div>
+      <button type="button" id="permBtn">🔔 Alertas</button>
+    </header>
+
+    <section id="tab-agenda" class="card">
+      <div class="cal-head">
+        <button type="button" class="ghost" id="prevM">‹</button>
+        <strong id="calLabel"></strong>
+        <button type="button" class="ghost" id="nextM">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+
+      <div style="margin-top:14px">
+        <h2>Novo compromisso / lembrete</h2>
+        <div class="row">
+          <input id="evTitle" placeholder="Ex: Reunião, aula, skincare..." />
+          <input id="evDate" type="date" />
+          <input id="evTime" type="time" value="09:00" />
+          <button type="button" class="primary" id="addEv">Guardar</button>
+        </div>
+        <ul id="evList"></ul>
+      </div>
+    </section>
+
+    <section id="tab-tasks" class="card hidden">
+      <h2>Hábitos de hoje 🌙</h2>
+      <div class="row" id="habitsRow"></div>
+      <div style="margin-top:16px">
+        <h2>Tarefas</h2>
+        <div class="row">
+          <input id="taskInput" placeholder="Nova tarefa..." />
+          <button type="button" class="primary" id="addTask">Adicionar</button>
+        </div>
+        <ul id="taskList"></ul>
+      </div>
+    </section>
+
+    <section id="tab-notes" class="card hidden">
+      <h2>Anotações &amp; ideias</h2>
+      <textarea id="notesArea" rows="10" style="width:100%" placeholder="Escreve recados, links, ideias de conteúdo ou lembretes..."></textarea>
+    </section>
+
+    <section id="tab-alerts" class="card hidden">
+      <h2>Notificações, calendário &amp; backup</h2>
+      <p class="meta">No iPhone, os alertas push dentro do navegador dependem de o ecrã/sessão estar ativo. Para notificações garantidas com o ecrã bloqueado, usa os botões <strong>.ics</strong> ou <strong>Google</strong> em cada compromisso.</p>
+      <div class="row" style="margin-bottom:10px">
+        <button type="button" id="testPush">Testar push + som</button>
+        <button type="button" id="exportJson">Exportar JSON</button>
+        <button type="button" class="ghost" id="importBtn">Importar JSON</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden" />
+      </div>
+      <h2>EmailJS (opcional)</h2>
+      <div class="row">
+        <input id="ejsService" placeholder="Service ID" />
+        <input id="ejsTemplate" placeholder="Template ID" />
+        <input id="ejsKey" placeholder="Public Key" />
+        <input id="ejsEmail" placeholder="O teu e-mail" />
+        <button type="button" class="primary" id="saveEjs">Guardar</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" data-tab="agenda">📅 Agenda</button>
+    <button type="button" class="tab-btn" data-tab="tasks">✅ Hábitos</button>
+    <button type="button" class="tab-btn" data-tab="notes">📝 Notas</button>
+    <button type="button" class="tab-btn" data-tab="alerts">🔔 Alertas</button>
+  </nav>
+
+  <script>
+    const KEY = "planner_haly_full_v1";
+    const HABITS = ["💧 Água", "🧴 Skincare", "🏋️ Treino", "📖 Leitura"];
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+
+    const db = Object.assign({
+      events: [],
+      tasks: [],
+      notes: "",
+      habits: {},
+      ejs: { service: "", template: "", key: "", email: "" }
+    }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+
+    let viewDate = new Date();
+    let selectedDay = todayISO();
+    let activePushEvent = null;
+
+    const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+    function chime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = 740;
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.62);
+      } catch (_) {}
+    }
+
+    function showPush(title, body, ev = null) {
+      activePushEvent = ev;
+      document.getElementById("pushTitle").textContent = "🎀 " + title;
+      document.getElementById("pushBody").textContent = body;
+      document.getElementById("pushBanner").classList.add("show");
+      chime();
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Planner da Haly", { body: `${title} — ${body}` });
+      }
+    }
+
+    function toICS(ev) {
+      const stamp = (ev.date + "T" + (ev.time || "09:00")).replace(/[-:]/g, "") + "00";
+      const ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT",
+        `DTSTART:${stamp}`, `SUMMARY:${ev.title}`,
+        "END:VEVENT", "END:VCALENDAR"
+      ].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      a.download = "lembrete-haly.ics";
+      a.click();
+    }
+
+    function renderCal() {
+      const y = viewDate.getFullYear(), m = viewDate.getMonth();
+      document.getElementById("calLabel").textContent =
+        viewDate.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = "";
+      ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].forEach(d => {
+        const el = document.createElement("div"); el.className = "dow"; el.textContent = d; grid.appendChild(el);
+      });
+      const first = (new Date(y, m, 1).getDay() + 6) % 7;
+      const total = new Date(y, m + 1, 0).getDate();
+      for (let i = 0; i < first; i++) grid.appendChild(document.createElement("div"));
+      const evDays = new Set(db.events.map(e => e.date));
+      for (let d = 1; d <= total; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day" + (iso === selectedDay ? " sel" : "") + (evDays.has(iso) ? " has" : "");
+        btn.textContent = d;
+        btn.onclick = () => { selectedDay = iso; document.getElementById("evDate").value = iso; renderCal(); renderEvents(); };
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderEvents() {
+      const ul = document.getElementById("evList");
+      ul.innerHTML = "";
+      const items = db.events.filter(e => e.date === selectedDay);
+      if (!items.length) {
+        ul.innerHTML = `<li class="meta">Sem compromissos em ${selectedDay}.</li>`;
+        return;
+      }
+      items.forEach((ev) => {
+        const idx = db.events.indexOf(ev);
+        const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}`;
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <div>
+            <div class="${ev.done ? "done" : ""}"><strong>${ev.title}</strong></div>
+            <div class="meta">${ev.date} · ${ev.time || "09:00"}</div>
+          </div>
+          <div class="actions">
+            <button type="button" onclick="toggleEv(${idx})">✓</button>
+            <button type="button" onclick="icsEv(${idx})">.ics</button>
+            <a href="${gcal}" target="_blank" rel="noopener"><button type="button">Google</button></a>
+            <button type="button" onclick="delEv(${idx})">✕</button>
+          </div>`;
+        ul.appendChild(li);
+      });
+    }
+
+    function renderTasks() {
+      const hRow = document.getElementById("habitsRow");
+      hRow.innerHTML = "";
+      const dayH = db.habits[todayISO()] || [];
+      HABITS.forEach(h => {
+        const done = dayH.includes(h);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "habit-pill" + (done ? " done-h" : "");
+        b.textContent = (done ? "✓ " : "") + h;
+        b.onclick = () => {
+          const arr = db.habits[todayISO()] || [];
+          db.habits[todayISO()] = done ? arr.filter(x => x !== h) : [...arr, h];
+          save(); renderTasks();
+        };
+        hRow.appendChild(b);
+      });
+
+      const ul = document.getElementById("taskList");
+      ul.innerHTML = "";
+      db.tasks.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span class="${t.done ? "done" : ""}">${t.text}</span>
+          <div class="actions">
+            <button type="button" onclick="toggleTask(${i})">✓</button>
+            <button type="button" onclick="delTask(${i})">✕</button>
+          </div>`;
+        ul.appendChild(li);
+      });
+    }
+
+    window.toggleEv = i => { db.events[i].done = !db.events[i].done; save(); renderEvents(); };
+    window.icsEv = i => toICS(db.events[i]);
+    window.delEv = i => { db.events.splice(i, 1); save(); renderCal(); renderEvents(); };
+    window.toggleTask = i => { db.tasks[i].done = !db.tasks[i].done; save(); renderTasks(); };
+    window.delTask = i => { db.tasks.splice(i, 1); save(); renderTasks(); };
+
+    document.getElementById("prevM").onclick = () => { viewDate.setMonth(viewDate.getMonth() - 1); renderCal(); };
+    document.getElementById("nextM").onclick = () => { viewDate.setMonth(viewDate.getMonth() + 1); renderCal(); };
+    document.getElementById("evDate").value = selectedDay;
+
+    document.getElementById("addEv").onclick = () => {
+      const title = document.getElementById("evTitle").value.trim();
+      const date = document.getElementById("evDate").value || selectedDay;
+      const time = document.getElementById("evTime").value || "09:00";
+      if (!title) return;
+      db.events.push({ title, date, time, done: false, alerted: false });
+      document.getElementById("evTitle").value = "";
+      selectedDay = date;
+      save(); renderCal(); renderEvents();
+    };
+
+    document.getElementById("addTask").onclick = () => {
+      const inp = document.getElementById("taskInput");
+      if (!inp.value.trim()) return;
+      db.tasks.unshift({ text: inp.value.trim(), done: false });
+      inp.value = "";
+      save(); renderTasks();
+    };
+
+    const notesArea = document.getElementById("notesArea");
+    notesArea.value = db.notes || "";
+    notesArea.oninput = () => { db.notes = notesArea.value; save(); };
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["agenda", "tasks", "notes", "alerts"].forEach(id => {
+          document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+        });
+      };
+    });
+
+    document.getElementById("permBtn").onclick = async () => {
+      if (!("Notification" in window)) return showPush("Aviso", "Este navegador não suporta notificações nativas.");
+      const p = await Notification.requestPermission();
+      showPush("Alertas", p === "granted" ? "Permissão ativada!" : "Permissão não concedida.");
+    };
+
+    document.getElementById("testPush").onclick = () => showPush("Lembrete de teste", "Hora de beber água e rever a agenda.");
+    document.getElementById("dismissBtn").onclick = () => document.getElementById("pushBanner").classList.remove("show");
+    document.getElementById("snoozeBtn").onclick = () => {
+      if (activePushEvent) {
+        const d = new Date(`${activePushEvent.date}T${activePushEvent.time || "09:00"}`);
+        d.setMinutes(d.getMinutes() + 10);
+        activePushEvent.date = d.toISOString().slice(0, 10);
+        activePushEvent.time = d.toTimeString().slice(0, 5);
+        activePushEvent.alerted = false;
+        save(); renderEvents();
+      }
+      document.getElementById("pushBanner").classList.remove("show");
+    };
+
+    ["ejsService", "ejsTemplate", "ejsKey", "ejsEmail"].forEach(id => {
+      const k = id.replace("ejs", "").toLowerCase();
+      document.getElementById(id).value = db.ejs[k] || "";
+    });
+    document.getElementById("saveEjs").onclick = () => {
+      db.ejs = {
+        service: document.getElementById("ejsService").value.trim(),
+        template: document.getElementById("ejsTemplate").value.trim(),
+        key: document.getElementById("ejsKey").value.trim(),
+        email: document.getElementById("ejsEmail").value.trim()
+      };
+      save();
+      showPush("EmailJS", "Configuração guardada no aparelho.");
+    };
+
+    document.getElementById("exportJson").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }));
+      a.download = "planner-da-haly-backup.json";
+      a.click();
+    };
+    document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+    document.getElementById("importFile").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      Object.assign(db, JSON.parse(await f.text()));
+      save(); renderCal(); renderEvents(); renderTasks(); notesArea.value = db.notes || "";
+    };
+
+    setInterval(() => {
+      const now = new Date();
+      db.events.forEach(ev => {
+        if (ev.done || ev.alerted) return;
+        const target = new Date(`${ev.date}T${ev.time || "09:00"}`);
+        if (target <= now) {
+          ev.alerted = true;
+          save();
+          showPush(ev.title, `${ev.date} · ${ev.time || "09:00"}`, ev);
+        }
+      });
+    }, 30000);
+
+    renderCal(); renderEvents(); renderTasks();
+  </script>
+</body>
+</html>
